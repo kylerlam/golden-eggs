@@ -1,4 +1,4 @@
-import type { Asset, AssetType, Currency, FinancialGoal } from "./types";
+import type { Asset, AssetCategory, Currency, FinancialGoal } from "./types";
 
 export const currencies: Currency[] = ["CNY", "USD", "HKD", "EUR", "JPY"];
 
@@ -10,25 +10,15 @@ export const exchangeRatesToCny: Record<Currency, number> = {
   JPY: 0.05
 };
 
-export const assetTypes: AssetType[] = [
-  "cash",
-  "stock",
-  "fund",
-  "bond",
-  "property",
-  "crypto",
-  "other"
+export const defaultAssetCategories: AssetCategory[] = [
+  { id: "cash", name: "现金", color: "#34d399", enabled: true, isSystem: true },
+  { id: "stock", name: "股票", color: "#38bdf8", enabled: true, isSystem: true },
+  { id: "fund", name: "基金", color: "#fbbf24", enabled: true, isSystem: true },
+  { id: "bond", name: "债券", color: "#a78bfa", enabled: true, isSystem: true },
+  { id: "property", name: "房产", color: "#fb7185", enabled: true, isSystem: true },
+  { id: "crypto", name: "数字资产", color: "#f97316", enabled: true, isSystem: true },
+  { id: "other", name: "其他", color: "#94a3b8", enabled: true, isSystem: true }
 ];
-
-export const assetTypeMeta: Record<AssetType, { label: string; color: string }> = {
-  cash: { label: "现金", color: "#34d399" },
-  stock: { label: "股票", color: "#38bdf8" },
-  fund: { label: "基金", color: "#fbbf24" },
-  bond: { label: "债券", color: "#a78bfa" },
-  property: { label: "房产", color: "#fb7185" },
-  crypto: { label: "数字资产", color: "#f97316" },
-  other: { label: "其他", color: "#94a3b8" }
-};
 
 export const currencyMeta: Record<Currency, { label: string; symbol: string; color: string }> = {
   CNY: { label: "人民币", symbol: "¥", color: "#34d399" },

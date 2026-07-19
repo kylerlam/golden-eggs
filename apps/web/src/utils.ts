@@ -1,5 +1,5 @@
-import { assetTypeMeta, currencyMeta, exchangeRatesToCny } from "./data";
-import type { Asset, AssetType, BreakdownItem, Currency, FinancialGoal } from "./types";
+import { currencyMeta, exchangeRatesToCny } from "./data";
+import type { Asset, AssetCategory, AssetType, BreakdownItem, Currency, FinancialGoal } from "./types";
 
 export function convertCurrency(amount: number, from: Currency, to: Currency) {
   const amountInCny = amount * exchangeRatesToCny[from];
@@ -23,8 +23,9 @@ export function getTotalAssets(assets: Asset[], currency: Currency) {
   return assets.reduce((sum, asset) => sum + convertCurrency(asset.amount, asset.currency, currency), 0);
 }
 
-export function getTypeBreakdown(assets: Asset[], currency: Currency): BreakdownItem[] {
+export function getTypeBreakdown(assets: Asset[], currency: Currency, categories: AssetCategory[]): BreakdownItem[] {
   const total = getTotalAssets(assets, currency);
+  const categoryMap = new Map(categories.map((category) => [category.id, category]));
   const grouped = assets.reduce<Record<AssetType, number>>((acc, asset) => {
     acc[asset.type] = (acc[asset.type] || 0) + convertCurrency(asset.amount, asset.currency, currency);
     return acc;
@@ -32,12 +33,12 @@ export function getTypeBreakdown(assets: Asset[], currency: Currency): Breakdown
 
   return Object.entries(grouped)
     .map(([key, amount]) => {
-      const meta = assetTypeMeta[key as AssetType];
+      const category = categoryMap.get(key);
       return {
         key,
-        label: meta.label,
+        label: category?.name ?? "未分类",
         amount,
-        color: meta.color,
+        color: category?.color ?? "#94a3b8",
         percentage: total ? (amount / total) * 100 : 0
       };
     })
@@ -117,4 +118,8 @@ export function calculateProjection(currentAssets: number, goal: FinancialGoal) 
 
 export function makeAssetId() {
   return `asset-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+export function makeAssetCategoryId() {
+  return `category-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }

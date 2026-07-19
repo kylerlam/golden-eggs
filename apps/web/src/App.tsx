@@ -1,18 +1,26 @@
 import {
+  ArrowDown,
   ArrowDownUp,
+  ArrowUp,
   BarChart3,
+  BookOpen,
   Check,
   ChevronDown,
   CircleDollarSign,
   Coins,
   DoorOpen,
+  Eye,
+  EyeOff,
   Goal,
   LayoutDashboard,
   LogIn,
   Pencil,
   Plus,
   Save,
+  Settings2,
   ShieldCheck,
+  SlidersHorizontal,
+  Tag,
   Trash2,
   UserPlus,
   WalletCards,
@@ -34,14 +42,13 @@ import {
   YAxis
 } from "recharts";
 import {
-  assetTypeMeta,
-  assetTypes,
   currencies,
   currencyMeta,
+  defaultAssetCategories,
   demoAssets,
   demoGoal
 } from "./data";
-import type { Asset, AssetType, Currency, FinancialGoal } from "./types";
+import type { Asset, AssetCategory, AssetType, Currency, FinancialGoal } from "./types";
 import {
   calculateProjection,
   convertCurrency,
@@ -50,20 +57,26 @@ import {
   getCurrencyBreakdown,
   getTotalAssets,
   getTypeBreakdown,
+  makeAssetCategoryId,
   makeAssetId
 } from "./utils";
 
-const emptyAsset: Omit<Asset, "id" | "updatedAt"> = {
-  name: "",
-  type: "cash",
-  amount: 0,
-  currency: "CNY",
-  note: ""
-};
+function makeEmptyAsset(categories: AssetCategory[]): Omit<Asset, "id" | "updatedAt"> {
+  return {
+    name: "",
+    type: categories.find((category) => category.enabled)?.id ?? categories[0]?.id ?? "other",
+    amount: 0,
+    currency: "CNY",
+    note: ""
+  };
+}
 
 export default function App() {
   const [authenticated, setAuthenticated] = useState(true);
   const [assets, setAssets] = useState<Asset[]>(demoAssets);
+  const [assetCategories, setAssetCategories] = useState<AssetCategory[]>(() =>
+    defaultAssetCategories.map((category) => ({ ...category }))
+  );
   const [goal, setGoal] = useState<FinancialGoal>(demoGoal);
   const [displayCurrency, setDisplayCurrency] = useState<Currency>("CNY");
 
@@ -73,6 +86,8 @@ export default function App() {
   const context = {
     assets,
     setAssets,
+    assetCategories,
+    setAssetCategories,
     goal,
     setGoal,
     displayCurrency,
@@ -104,6 +119,8 @@ export default function App() {
 interface AppContext {
   assets: Asset[];
   setAssets: (assets: Asset[]) => void;
+  assetCategories: AssetCategory[];
+  setAssetCategories: (categories: AssetCategory[]) => void;
   goal: FinancialGoal;
   setGoal: (goal: FinancialGoal) => void;
   displayCurrency: Currency;
@@ -115,8 +132,6 @@ interface AppContext {
 }
 
 function Shell(props: AppContext) {
-  const navigate = useNavigate();
-
   return (
     <div className="app-shell">
       <aside className="sidebar glass-panel">
@@ -143,11 +158,23 @@ function Shell(props: AppContext) {
             <Goal size={18} />
             自由目标
           </NavLink>
+          <NavLink to="/allocation" className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}>
+            <SlidersHorizontal size={18} />
+            资产占比设置
+          </NavLink>
+          <NavLink to="/featured-portfolios" className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}>
+            <BookOpen size={18} />
+            明星组合（资讯科普）
+          </NavLink>
         </nav>
 
         <div className="sidebar-summary">
           <span>默认展示币种</span>
           <CurrencySelect value={props.displayCurrency} onChange={props.setDisplayCurrency} />
+          <NavLink to="/settings" className={({ isActive }) => `nav-item settings-entry ${isActive ? "active" : ""}`}>
+            <Settings2 size={18} />
+            设置中心
+          </NavLink>
         </div>
       </aside>
 
@@ -158,9 +185,6 @@ function Shell(props: AppContext) {
             <h1>资产总览与目标进度</h1>
           </div>
           <div className="topbar-actions">
-            <button className="icon-button" title="新增资产" onClick={() => navigate("/assets?new=1")}>
-              <Plus size={18} />
-            </button>
             <div className="user-chip">
               <ShieldCheck size={16} />
               Demo User
@@ -177,6 +201,27 @@ function Shell(props: AppContext) {
           <Route path="/dashboard" element={<Dashboard {...props} />} />
           <Route path="/assets" element={<AssetsPage {...props} />} />
           <Route path="/goal" element={<GoalPage {...props} />} />
+          <Route path="/settings" element={<SettingsPage {...props} />} />
+          <Route
+            path="/allocation"
+            element={
+              <PlannedFeaturePage
+                icon={<SlidersHorizontal size={18} />}
+                title="资产占比设置"
+                description="设置目标资产比例与再平衡范围的功能将在这里提供。"
+              />
+            }
+          />
+          <Route
+            path="/featured-portfolios"
+            element={
+              <PlannedFeaturePage
+                icon={<BookOpen size={18} />}
+                title="明星组合（资讯科普）"
+                description="用于展示公开组合案例与资产配置科普，不构成投资建议。"
+              />
+            }
+          />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </main>
@@ -242,8 +287,8 @@ function AuthPage({ mode, onAuth }: { mode: "login" | "register"; onAuth: () => 
 
 function Dashboard(props: AppContext) {
   const typeData = useMemo(
-    () => getTypeBreakdown(props.assets, props.displayCurrency),
-    [props.assets, props.displayCurrency]
+    () => getTypeBreakdown(props.assets, props.displayCurrency, props.assetCategories),
+    [props.assetCategories, props.assets, props.displayCurrency]
   );
   const currencyData = useMemo(
     () => getCurrencyBreakdown(props.assets, props.displayCurrency),
@@ -306,7 +351,12 @@ function Dashboard(props: AppContext) {
 
       <section className="wide-panel glass-panel">
         <SectionTitle icon={<WalletCards size={18} />} title="最近更新资产" />
-        <AssetRows assets={recentAssets} displayCurrency={props.displayCurrency} compact />
+        <AssetRows
+          assets={recentAssets}
+          categories={props.assetCategories}
+          displayCurrency={props.displayCurrency}
+          compact
+        />
       </section>
     </div>
   );
@@ -314,10 +364,15 @@ function Dashboard(props: AppContext) {
 
 function AssetsPage(props: AppContext) {
   const [editing, setEditing] = useState<Asset | null>(null);
-  const [draft, setDraft] = useState<Omit<Asset, "id" | "updatedAt">>(emptyAsset);
+  const [draft, setDraft] = useState<Omit<Asset, "id" | "updatedAt">>(() =>
+    makeEmptyAsset(props.assetCategories)
+  );
   const [typeFilter, setTypeFilter] = useState<AssetType | "all">("all");
   const [currencyFilter, setCurrencyFilter] = useState<Currency | "all">("all");
   const [sort, setSort] = useState<"updated" | "amount">("updated");
+  const selectableCategories = props.assetCategories.filter(
+    (category) => category.enabled || editing?.type === category.id
+  );
 
   const filteredAssets = useMemo(() => {
     return props.assets
@@ -335,7 +390,7 @@ function AssetsPage(props: AppContext) {
   }, [currencyFilter, props.assets, props.displayCurrency, sort, typeFilter]);
 
   function resetForm() {
-    setDraft(emptyAsset);
+    setDraft(makeEmptyAsset(props.assetCategories));
     setEditing(null);
   }
 
@@ -383,9 +438,9 @@ function AssetsPage(props: AppContext) {
           <div className="filter-row">
             <select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value as AssetType | "all")}>
               <option value="all">全部类型</option>
-              {assetTypes.map((type) => (
-                <option key={type} value={type}>
-                  {assetTypeMeta[type].label}
+              {props.assetCategories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}{category.enabled ? "" : "（已停用）"}
                 </option>
               ))}
             </select>
@@ -408,6 +463,7 @@ function AssetsPage(props: AppContext) {
         </div>
         <AssetRows
           assets={filteredAssets}
+          categories={props.assetCategories}
           displayCurrency={props.displayCurrency}
           onEdit={handleEdit}
           onDelete={handleDelete}
@@ -429,9 +485,9 @@ function AssetsPage(props: AppContext) {
           <label>
             资产类型
             <select value={draft.type} onChange={(event) => setDraft({ ...draft, type: event.target.value as AssetType })}>
-              {assetTypes.map((type) => (
-                <option key={type} value={type}>
-                  {assetTypeMeta[type].label}
+              {selectableCategories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}{category.enabled ? "" : "（已停用）"}
                 </option>
               ))}
             </select>
@@ -607,6 +663,288 @@ function GoalPage(props: AppContext) {
   );
 }
 
+function SettingsPage(props: AppContext) {
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [newCategoryColor, setNewCategoryColor] = useState("#22c55e");
+  const [editingCategoryId, setEditingCategoryId] = useState<AssetType | null>(null);
+  const [editingCategoryName, setEditingCategoryName] = useState("");
+  const [categoryError, setCategoryError] = useState("");
+
+  const usageCounts = useMemo(() => {
+    return props.assets.reduce<Record<AssetType, number>>((counts, asset) => {
+      counts[asset.type] = (counts[asset.type] || 0) + 1;
+      return counts;
+    }, {});
+  }, [props.assets]);
+  const enabledCount = props.assetCategories.filter((category) => category.enabled).length;
+
+  function hasDuplicateName(name: string, excludedId?: AssetType) {
+    const normalizedName = name.trim().toLocaleLowerCase("zh-CN");
+    return props.assetCategories.some(
+      (category) => category.id !== excludedId && category.name.toLocaleLowerCase("zh-CN") === normalizedName
+    );
+  }
+
+  function updateCategory(id: AssetType, updates: Partial<AssetCategory>) {
+    props.setAssetCategories(
+      props.assetCategories.map((category) => (category.id === id ? { ...category, ...updates } : category))
+    );
+  }
+
+  function handleAddCategory(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const name = newCategoryName.trim();
+
+    if (!name) {
+      setCategoryError("请输入类别名称。");
+      return;
+    }
+
+    if (hasDuplicateName(name)) {
+      setCategoryError("已经存在同名资产类别。");
+      return;
+    }
+
+    props.setAssetCategories([
+      ...props.assetCategories,
+      {
+        id: makeAssetCategoryId(),
+        name,
+        color: newCategoryColor,
+        enabled: true,
+        isSystem: false
+      }
+    ]);
+    setNewCategoryName("");
+    setCategoryError("");
+  }
+
+  function startRenaming(category: AssetCategory) {
+    setEditingCategoryId(category.id);
+    setEditingCategoryName(category.name);
+    setCategoryError("");
+  }
+
+  function saveCategoryName(category: AssetCategory) {
+    const name = editingCategoryName.trim();
+
+    if (!name) {
+      setCategoryError("类别名称不能为空。");
+      return;
+    }
+
+    if (hasDuplicateName(name, category.id)) {
+      setCategoryError("已经存在同名资产类别。");
+      return;
+    }
+
+    updateCategory(category.id, { name });
+    setEditingCategoryId(null);
+    setEditingCategoryName("");
+    setCategoryError("");
+  }
+
+  function moveCategory(id: AssetType, direction: -1 | 1) {
+    const currentIndex = props.assetCategories.findIndex((category) => category.id === id);
+    const targetIndex = currentIndex + direction;
+    if (currentIndex < 0 || targetIndex < 0 || targetIndex >= props.assetCategories.length) return;
+
+    const categories = [...props.assetCategories];
+    [categories[currentIndex], categories[targetIndex]] = [categories[targetIndex], categories[currentIndex]];
+    props.setAssetCategories(categories);
+  }
+
+  function removeCategory(category: AssetCategory) {
+    if (category.isSystem || usageCounts[category.id]) return;
+    props.setAssetCategories(props.assetCategories.filter((item) => item.id !== category.id));
+    if (editingCategoryId === category.id) setEditingCategoryId(null);
+  }
+
+  return (
+    <div className="settings-layout">
+      <aside className="panel glass-panel settings-panel">
+        <SectionTitle icon={<Settings2 size={18} />} title="设置中心" />
+        <div className="settings-menu" aria-label="设置导航">
+          <button className="settings-menu-item active" type="button">
+            <Tag size={17} />
+            <span>资产类别</span>
+          </button>
+          <button className="settings-menu-item" type="button" disabled>
+            <CircleDollarSign size={17} />
+            <span>币种与汇率</span>
+            <small>稍后</small>
+          </button>
+          <button className="settings-menu-item" type="button" disabled>
+            <ShieldCheck size={17} />
+            <span>账户与安全</span>
+            <small>稍后</small>
+          </button>
+        </div>
+      </aside>
+
+      <section className="wide-panel glass-panel category-settings">
+        <div className="settings-section-header">
+          <div>
+            <SectionTitle icon={<Tag size={18} />} title="资产类别" />
+            <p>自定义名称、颜色、顺序和可用状态。停用类别不会影响已有资产。</p>
+          </div>
+          <span>{enabledCount} 个启用</span>
+        </div>
+
+        <form className="category-add-form" onSubmit={handleAddCategory}>
+          <label>
+            新类别名称
+            <input
+              value={newCategoryName}
+              onChange={(event) => setNewCategoryName(event.target.value)}
+              placeholder="例如：黄金与贵金属"
+              maxLength={24}
+            />
+          </label>
+          <label>
+            识别颜色
+            <input
+              className="color-input"
+              type="color"
+              aria-label="新类别颜色"
+              value={newCategoryColor}
+              onChange={(event) => setNewCategoryColor(event.target.value)}
+            />
+          </label>
+          <button className="primary-button category-add-button" type="submit">
+            <Plus size={18} />
+            新增类别
+          </button>
+        </form>
+
+        {categoryError && <p className="form-error" role="alert">{categoryError}</p>}
+
+        <div className="category-list">
+          {props.assetCategories.map((category, index) => {
+            const usageCount = usageCounts[category.id] || 0;
+            const isEditing = editingCategoryId === category.id;
+            const canDelete = !category.isSystem && usageCount === 0;
+            const isLastEnabled = category.enabled && enabledCount === 1;
+
+            return (
+              <div className={`category-row ${category.enabled ? "" : "disabled"}`} key={category.id}>
+                <div className="category-identity">
+                  <input
+                    className="color-input"
+                    type="color"
+                    aria-label={`${category.name}颜色`}
+                    value={category.color}
+                    onChange={(event) => updateCategory(category.id, { color: event.target.value })}
+                  />
+                  <div>
+                    {isEditing ? (
+                      <div className="category-rename">
+                        <input
+                          aria-label="编辑类别名称"
+                          value={editingCategoryName}
+                          onChange={(event) => setEditingCategoryName(event.target.value)}
+                          maxLength={24}
+                        />
+                        <button
+                          className="icon-button small"
+                          type="button"
+                          title="保存名称"
+                          onClick={() => saveCategoryName(category)}
+                        >
+                          <Save size={15} />
+                        </button>
+                        <button
+                          className="icon-button small"
+                          type="button"
+                          title="取消改名"
+                          onClick={() => setEditingCategoryId(null)}
+                        >
+                          <X size={15} />
+                        </button>
+                      </div>
+                    ) : (
+                      <strong>{category.name}</strong>
+                    )}
+                    <small>{category.isSystem ? "系统类别" : "自定义类别"} · {usageCount} 项资产</small>
+                  </div>
+                </div>
+
+                <span className={`status-badge ${category.enabled ? "enabled" : ""}`}>
+                  {category.enabled ? "启用" : "已停用"}
+                </span>
+
+                <div className="category-actions">
+                  <button
+                    className="icon-button small"
+                    type="button"
+                    title="上移"
+                    disabled={index === 0}
+                    onClick={() => moveCategory(category.id, -1)}
+                  >
+                    <ArrowUp size={15} />
+                  </button>
+                  <button
+                    className="icon-button small"
+                    type="button"
+                    title="下移"
+                    disabled={index === props.assetCategories.length - 1}
+                    onClick={() => moveCategory(category.id, 1)}
+                  >
+                    <ArrowDown size={15} />
+                  </button>
+                  <button
+                    className="icon-button small"
+                    type="button"
+                    title="修改名称"
+                    onClick={() => startRenaming(category)}
+                  >
+                    <Pencil size={15} />
+                  </button>
+                  <button
+                    className="icon-button small"
+                    type="button"
+                    title={isLastEnabled ? "至少保留一个启用类别" : category.enabled ? "停用类别" : "启用类别"}
+                    disabled={isLastEnabled}
+                    onClick={() => updateCategory(category.id, { enabled: !category.enabled })}
+                  >
+                    {category.enabled ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                  <button
+                    className="icon-button small danger"
+                    type="button"
+                    title={category.isSystem ? "系统类别不能删除，可选择停用" : usageCount ? "类别正在使用，不能删除" : "删除类别"}
+                    disabled={!canDelete}
+                    onClick={() => removeCategory(category)}
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function PlannedFeaturePage({
+  icon,
+  title,
+  description
+}: {
+  icon: JSX.Element;
+  title: string;
+  description: string;
+}) {
+  return (
+    <section className="wide-panel glass-panel">
+      <SectionTitle icon={icon} title={title} />
+      <div className="empty-state">{description}</div>
+    </section>
+  );
+}
+
 function MetricCard({ icon, label, value, hint }: { icon: JSX.Element; label: string; value: string; hint: string }) {
   return (
     <article className="metric-card glass-panel">
@@ -737,12 +1075,14 @@ function ProjectionChart({
 
 function AssetRows({
   assets,
+  categories,
   displayCurrency,
   onEdit,
   onDelete,
   compact = false
 }: {
   assets: Asset[];
+  categories: AssetCategory[];
   displayCurrency: Currency;
   onEdit?: (asset: Asset) => void;
   onDelete?: (id: string) => void;
@@ -756,16 +1096,19 @@ function AssetRows({
     <div className="asset-table">
       {assets.map((asset) => {
         const converted = convertCurrency(asset.amount, asset.currency, displayCurrency);
+        const category = categories.find((item) => item.id === asset.type);
+        const categoryName = category?.name ?? "未分类";
+        const categoryColor = category?.color ?? "#94a3b8";
         return (
           <div className="asset-row" key={asset.id}>
             <div className="asset-name">
-              <span style={{ background: assetTypeMeta[asset.type].color }} />
+              <span style={{ background: categoryColor }} />
               <div>
                 <strong>{asset.name}</strong>
-                <small>{asset.note || assetTypeMeta[asset.type].label}</small>
+                <small>{asset.note || categoryName}</small>
               </div>
             </div>
-            {!compact && <div className="asset-type">{assetTypeMeta[asset.type].label}</div>}
+            {!compact && <div className="asset-type">{categoryName}</div>}
             <div className="asset-amount">
               <strong>{formatMoney(converted, displayCurrency)}</strong>
               <small>

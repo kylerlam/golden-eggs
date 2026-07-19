@@ -1,13 +1,14 @@
 export type Currency = "CNY" | "USD" | "HKD" | "EUR" | "JPY";
 
-export type AssetType =
-  | "cash"
-  | "stock"
-  | "fund"
-  | "bond"
-  | "property"
-  | "crypto"
-  | "other";
+export type AssetType = string;
+
+export interface AssetCategory {
+  id: AssetType;
+  name: string;
+  color: string;
+  enabled: boolean;
+  isSystem: boolean;
+}
 
 export interface Asset {
   id: string;
