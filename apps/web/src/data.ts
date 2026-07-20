@@ -11,21 +11,21 @@ export const exchangeRatesToCny: Record<Currency, number> = {
 };
 
 export const defaultAssetCategories: AssetCategory[] = [
-  { id: "cash", name: "现金", color: "#34d399", enabled: true, isSystem: true },
-  { id: "stock", name: "股票", color: "#38bdf8", enabled: true, isSystem: true },
-  { id: "fund", name: "基金", color: "#fbbf24", enabled: true, isSystem: true },
-  { id: "bond", name: "债券", color: "#a78bfa", enabled: true, isSystem: true },
-  { id: "property", name: "房产", color: "#fb7185", enabled: true, isSystem: true },
-  { id: "crypto", name: "数字资产", color: "#f97316", enabled: true, isSystem: true },
-  { id: "other", name: "其他", color: "#94a3b8", enabled: true, isSystem: true }
+  { id: "cash", name: "现金", color: "#66e3ff", enabled: true, isSystem: true },
+  { id: "stock", name: "股票", color: "#3ba7ff", enabled: true, isSystem: true },
+  { id: "fund", name: "基金", color: "#f5cb42", enabled: true, isSystem: true },
+  { id: "bond", name: "债券", color: "#9d8cff", enabled: true, isSystem: true },
+  { id: "property", name: "房产", color: "#ff8e9e", enabled: true, isSystem: true },
+  { id: "crypto", name: "数字资产", color: "#ff9f5a", enabled: true, isSystem: true },
+  { id: "other", name: "其他", color: "#8ea4b8", enabled: true, isSystem: true }
 ];
 
 export const currencyMeta: Record<Currency, { label: string; symbol: string; color: string }> = {
-  CNY: { label: "人民币", symbol: "¥", color: "#34d399" },
-  USD: { label: "美元", symbol: "$", color: "#38bdf8" },
-  HKD: { label: "港币", symbol: "HK$", color: "#fbbf24" },
-  EUR: { label: "欧元", symbol: "€", color: "#fb7185" },
-  JPY: { label: "日元", symbol: "¥", color: "#a78bfa" }
+  CNY: { label: "人民币", symbol: "¥", color: "#66e3ff" },
+  USD: { label: "美元", symbol: "$", color: "#3ba7ff" },
+  HKD: { label: "港币", symbol: "HK$", color: "#f5cb42" },
+  EUR: { label: "欧元", symbol: "€", color: "#ff8e9e" },
+  JPY: { label: "日元", symbol: "¥", color: "#9d8cff" }
 };
 
 export const demoAssets: Asset[] = [

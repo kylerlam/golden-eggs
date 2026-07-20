@@ -146,34 +146,34 @@ function Shell(props: AppContext) {
         </Link>
 
         <nav className="nav-list" aria-label="主导航">
-          <NavLink to="/dashboard" className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}>
+          <NavLink aria-label="仪表盘" to="/dashboard" className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}>
             <LayoutDashboard size={18} />
-            仪表盘
+            <span>仪表盘</span>
           </NavLink>
-          <NavLink to="/assets" className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}>
+          <NavLink aria-label="资产管理" to="/assets" className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}>
             <WalletCards size={18} />
-            资产管理
+            <span>资产管理</span>
           </NavLink>
-          <NavLink to="/goal" className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}>
+          <NavLink aria-label="自由目标" to="/goal" className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}>
             <Goal size={18} />
-            自由目标
+            <span>自由目标</span>
           </NavLink>
-          <NavLink to="/allocation" className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}>
+          <NavLink aria-label="资产占比设置" to="/allocation" className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}>
             <SlidersHorizontal size={18} />
-            资产占比设置
+            <span>资产占比设置</span>
           </NavLink>
-          <NavLink to="/featured-portfolios" className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}>
+          <NavLink aria-label="明星组合（资讯科普）" to="/featured-portfolios" className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}>
             <BookOpen size={18} />
-            明星组合（资讯科普）
+            <span>明星组合（资讯科普）</span>
           </NavLink>
         </nav>
 
         <div className="sidebar-summary">
           <span>默认展示币种</span>
           <CurrencySelect value={props.displayCurrency} onChange={props.setDisplayCurrency} />
-          <NavLink to="/settings" className={({ isActive }) => `nav-item settings-entry ${isActive ? "active" : ""}`}>
+          <NavLink aria-label="设置中心" to="/settings" className={({ isActive }) => `nav-item settings-entry ${isActive ? "active" : ""}`}>
             <Settings2 size={18} />
-            设置中心
+            <span>设置中心</span>
           </NavLink>
         </div>
       </aside>
@@ -181,7 +181,7 @@ function Shell(props: AppContext) {
       <main className="workspace">
         <header className="topbar glass-panel">
           <div>
-            <p className="eyebrow">Portfolio cockpit</p>
+            <p className="eyebrow">Golden Eggs · Desktop</p>
             <h1>资产总览与目标进度</h1>
           </div>
           <div className="topbar-actions">
@@ -1004,10 +1004,11 @@ function DonutChart({ data, currency }: { data: Array<{ label: string; amount: n
             <Tooltip
               formatter={(value: number) => formatMoney(value, currency)}
               contentStyle={{
-                background: "rgba(9, 16, 29, 0.92)",
-                border: "1px solid rgba(255,255,255,0.16)",
-                borderRadius: 8,
-                color: "#fff"
+                background: "rgba(8, 19, 31, 0.96)",
+                border: "1px solid rgba(255,255,255,0.18)",
+                borderRadius: 14,
+                boxShadow: "0 18px 50px rgba(0,0,0,0.24)",
+                color: "#f7fafc"
               }}
             />
           </PieChart>
@@ -1039,29 +1040,30 @@ function ProjectionChart({
     <div className={tall ? "projection-chart tall" : "projection-chart"}>
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={points} margin={{ left: 4, right: 12, top: 12, bottom: 0 }}>
-          <XAxis dataKey="age" tickLine={false} axisLine={false} tick={{ fill: "#cbd5e1", fontSize: 12 }} />
+          <XAxis dataKey="age" tickLine={false} axisLine={false} tick={{ fill: "#9fb0be", fontSize: 12 }} />
           <YAxis
             tickLine={false}
             axisLine={false}
-            tick={{ fill: "#cbd5e1", fontSize: 12 }}
+            tick={{ fill: "#9fb0be", fontSize: 12 }}
             tickFormatter={(value) => formatMoney(Number(value), currency, true)}
           />
           <Tooltip
             formatter={(value: number, name: string) => [formatMoney(value, currency), name === "amount" ? "资产" : "目标"]}
             labelFormatter={(label) => `${label} 岁`}
             contentStyle={{
-              background: "rgba(9, 16, 29, 0.92)",
-              border: "1px solid rgba(255,255,255,0.16)",
-              borderRadius: 8,
-              color: "#fff"
+              background: "rgba(8, 19, 31, 0.96)",
+              border: "1px solid rgba(255,255,255,0.18)",
+              borderRadius: 14,
+              boxShadow: "0 18px 50px rgba(0,0,0,0.24)",
+              color: "#f7fafc"
             }}
           />
-          <Area type="monotone" dataKey="amount" stroke="none" fill="rgba(52,211,153,0.16)" isAnimationActive={false} />
-          <Line type="monotone" dataKey="amount" stroke="#34d399" strokeWidth={3} dot={false} isAnimationActive={false} />
+          <Area type="monotone" dataKey="amount" stroke="none" fill="rgba(102,227,255,0.13)" isAnimationActive={false} />
+          <Line type="monotone" dataKey="amount" stroke="#66e3ff" strokeWidth={3} dot={false} isAnimationActive={false} />
           <Line
             type="monotone"
             dataKey="target"
-            stroke="#fbbf24"
+            stroke="#f5cb42"
             strokeWidth={2}
             strokeDasharray="6 6"
             dot={false}
@@ -1093,7 +1095,7 @@ function AssetRows({
   }
 
   return (
-    <div className="asset-table">
+    <div className={`asset-table ${compact ? "compact" : ""}`}>
       {assets.map((asset) => {
         const converted = convertCurrency(asset.amount, asset.currency, displayCurrency);
         const category = categories.find((item) => item.id === asset.type);
